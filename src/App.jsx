@@ -26,11 +26,11 @@ function loadPrefs() {
   catch { return preferences() }
 }
 
-function loadPractice() {
+function loadPractice(chart) {
   try {
-    return { state: readDemo(data, window.localStorage), warning: '' }
+    return { state: readDemo(chart, window.localStorage), warning: '' }
   } catch {
-    return { state: createDemoState(data), warning: 'Saved data could not be loaded.' }
+    return { state: createDemoState(chart), warning: 'Saved data could not be loaded.' }
   }
 }
 
@@ -45,6 +45,8 @@ export default function App() {
   const [profile, setProfile] = useState(readProfile)
   const [manual, setManual] = useState(false)
   const view = withProfile(baseData, profile)
+  const chart = useRef(view) // The sample chart, or only what the patient entered.
+  chart.current = view
   // Whether the user started from the welcome screen (survives Epic's redirect in this tab)
   const [fromWelcome, setFromWelcome] = useState(() => {
     try { return window.sessionStorage.getItem('waypoint-epic-from') === 'welcome' } catch { return false }
@@ -63,6 +65,11 @@ export default function App() {
     setEpicOpen(true)
   }
   function saveManual(p) {
+    // Start from an empty chart so nothing from the sample remains.
+    const fresh = createDemoState(withProfile(baseData, p))
+    try { window.localStorage.removeItem(DEMO_KEY) } catch { /* ignore */ }
+    current.current = fresh
+    setPractice({ state: fresh, warning: '' })
     saveProfile(p); setProfile(p); setManual(false); markWelcomed()
   }
   function epicConnected() {
@@ -79,7 +86,7 @@ export default function App() {
       setFromWelcome(false)
     } else navigate('settings')
   }
-  const [practice, setPractice] = useState(loadPractice)
+  const [practice, setPractice] = useState(() => loadPractice(chart.current))
   const current = useRef(practice.state)
   const { state, warning } = practice
   const screen = useRef(null)
@@ -108,7 +115,7 @@ export default function App() {
     function sync(event) {
       if (event.key === PREFS_KEY || event.key === null) setPrefs(loadPrefs())
       if (event.key !== DEMO_KEY && event.key !== null) return
-      const next = loadPractice()
+      const next = loadPractice(chart.current)
       current.current = next.state
       setPractice(next)
     }
@@ -124,9 +131,9 @@ export default function App() {
     let base = current.current
     // Read the latest successful save before applying an edit from this tab.
     if (!warning) {
-      try { base = readDemo(data, window.localStorage) } catch { /* Keep the in-memory copy. */ }
+      try { base = readDemo(chart.current, window.localStorage) } catch { /* Keep the in-memory copy. */ }
     }
-    const next = changeDemo(base, action, data)
+    const next = changeDemo(base, action, chart.current)
     let saveWarning = ''
     try {
       if (action.type === 'reset') window.localStorage.removeItem(DEMO_KEY)
@@ -156,7 +163,7 @@ export default function App() {
   }
 
   function resetDemo() {
-    update({ type: 'reset', fresh: createDemoState(data) })
+    update({ type: 'reset', fresh: createDemoState(baseData) })
     setPrefs(preferences())
     try { window.localStorage.removeItem('waypoint-onboarded') } catch { /* ignore */ }
     setOnboarded(false)
@@ -170,7 +177,7 @@ export default function App() {
     navigate('inbox')
   }
 
-  const selected = data.inbox.find(item => item.id === detail)
+  const selected = view.inbox.find(item => item.id === detail)
   return (
     <div className="stage">
       <div className={'phone theme-' + prefs.theme + ' text-' + prefs.textSize + ' density-' + prefs.density}>

@@ -90,10 +90,10 @@ export default function Settings({ data, settings, update, prefs, setPrefs, onRe
       <details className="fold">
         <summary>People, setup and data</summary>
       <h2>People</h2>
-      <section className="card">
+      {data.careManager.name && <section className="card">
         <p className="label">My first contact</p>
-        <p>{data.careManager.name} · {data.careManager.role}</p>
-      </section>
+        <p>{[data.careManager.name, data.careManager.role].filter(Boolean).join(' · ')}</p>
+      </section>}
 
       <section className="card">
         <strong>Epic results</strong>
