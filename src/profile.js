@@ -1,3 +1,5 @@
+import { SWATCHES } from './topicColors.js'
+
 // The patient's own details: who they are, how to reach them, and their doctors.
 // They come from Epic after sign-in, or from the manual entry page.
 const KEY = 'waypoint-profile'
@@ -24,9 +26,39 @@ export function epicProfile(data) {
   }
 }
 
+// A manual profile shows only what the patient typed. The sample chart supplies
+// the empty form slots and the wording of the choices, never anyone's details,
+// records, calls or suggested notification choices.
+function manualView(data, profile) {
+  const entered = Object.entries(profile.doctors || {}).flatMap(([id, mine]) => {
+    const label = mine?.label?.trim() || ''
+    const name = mine?.name?.trim() || ''
+    const role = mine?.role?.trim() || ''
+    return label || name || role ? [{ id, label, name, role }] : []
+  })
+  // Any number of conditions; colors only tell topics apart.
+  const groups = entered.map(({ id, label, name, role }, i) => ({
+    id, hint: '', label: label || role || name,
+    color: data.groups.find(g => g.id === id)?.color || SWATCHES[i % (SWATCHES.length - 1)],
+    careTeam: name || role ? [{ name, role }] : [],
+  }))
+  const primary = profile.primary?.trim() || ''
+  return {
+    ...data,
+    profileSource: 'manual',
+    patient: { name: profile.name?.trim() || '', phone: profile.phone || '', email: profile.email || '' },
+    careManager: { name: primary, role: primary ? 'Primary care · first contact' : '', phone: '', note: '' },
+    groups,
+    inbox: [],
+    expectedCalls: [],
+    settings: Object.fromEntries(groups.map(g => [g.id, { mode: null, explain: false }])),
+  }
+}
+
 // Apply the profile on top of the base data the screens read
 export function withProfile(data, profile) {
   if (!profile) return { ...data, profileSource: null }
+  if (profile.source === 'manual') return manualView(data, profile)
   return {
     ...data,
     profileSource: profile.source,

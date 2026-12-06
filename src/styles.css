@@ -290,3 +290,5 @@ h2 { color: var(--muted); }
 
 /* A card that holds a callback: only the outer card gets the topic stripe */
 .topic .callback-report-link { box-shadow: none; padding-left: 0; }
+.form-card .grow { flex: 1; }
+.form-card .link.small { align-self: flex-start; }

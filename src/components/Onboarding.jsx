@@ -29,13 +29,14 @@ export default function Onboarding({ data, settings, onFinish, onCancel, onReset
       title: `Hi ${data.patient.name}. What matters most to you?`,
       body: (
         <>
-          <p className="muted">These topics come from your records. Drag them into the order that matters to you. Your inbox will follow the same order.</p>
+          {groups.length === 0 && <p className="muted">You haven’t added any topics yet. You can go on.</p>}
+          {groups.length > 0 && <p className="muted">These topics come from {data.profileSource === 'manual' ? 'what you entered' : 'your records'}. Drag them into the order that matters to you. Your inbox will follow the same order.</p>}
           <SortableList label="Your topics" onReorder={setOrder}
             items={groups.map(g => ({ id: g.id, label: g.label, g }))}
             renderItem={({ g }) => (
               <div className="ob-topic flat" style={{ '--topic': colorFor(g, colors) }}>
                 <strong>{dot(g)}{g.label}</strong>
-                <span className="muted">{g.careTeam[0].name} · {g.careTeam[0].role}</span>
+                {g.careTeam.length > 0 && <span className="muted">{[g.careTeam[0].name, g.careTeam[0].role].filter(Boolean).join(' · ')}</span>}
               </div>
             )} />
         </>
@@ -72,8 +73,9 @@ export default function Onboarding({ data, settings, onFinish, onCancel, onReset
         <>
           <div className="ob-topic">
             <span className="label">Your doctors · {sourceLabel(data.profileSource)}</span>
-            <div className="row-between doc-line"><strong>{data.careManager.name}</strong><span className="muted">Primary care · first contact</span></div>
-            {groups.map(g => (
+            {data.careManager.name && <div className="row-between doc-line"><strong>{data.careManager.name}</strong><span className="muted">Primary care · first contact</span></div>}
+            {!data.careManager.name && !groups.some(g => g.careTeam.length) && <span className="muted">No doctors added yet.</span>}
+            {groups.filter(g => g.careTeam[0]?.name).map(g => (
               <div key={g.id} className="row-between doc-line">
                 <span>{dot(g)}{g.careTeam[0].name}</span><span className="muted">{g.label}</span>
               </div>

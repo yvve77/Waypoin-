@@ -38,7 +38,10 @@ export default function Inbox({ data, state, update, onOpen, onPlan }) {
       </h1>
       {needs.map(row)}
 
-      <h2>Coming up</h2>
+      {inbox.length === 0 && data.expectedCalls.length === 0 && (
+        <p className="muted">Nothing here yet. Updates you receive will appear here.</p>
+      )}
+      {(data.expectedCalls.length > 0 || upcoming.length > 0) && <h2>Coming up</h2>}
       {data.expectedCalls.map(call => (
         <div key={call.who} className="card compact-card">
           <div className="row-between"><strong>Call from {call.who}</strong><span className="tag next">{call.when}</span></div>

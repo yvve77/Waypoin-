@@ -47,22 +47,24 @@ export default function CareTeam({ data, state, draft, setDraft, update, onPlan,
   return (
     <div>
       <h1 className="page-title">Your care team</h1>
-      <section className="card hero">
+      {m.name && <section className="card hero">
         <span className="eyebrow">Your first contact</span>
         <div className="person">
           <div className="avatar" aria-hidden="true">{m.name[0]}</div>
           <div><strong>{m.name}</strong><p className="sub">{m.role}</p></div>
         </div>
-        <p>{m.note}</p>
+        {m.note && <p>{m.note}</p>}
         <div className="actions">
-          <a className="light" href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>Call {m.phone}</a>
+          {m.phone && <a className="light" href={`tel:${m.phone.replace(/[^\d+]/g, '')}`}>Call {m.phone}</a>}
           <button className="light" onClick={() => onPlan(null, m.name, '')}>Prepare a follow-up</button>
         </div>
-      </section>
+      </section>}
 
       <p role="status" className="ok-text">{feedback}</p>
-      <h2>Your care team by topic</h2>
-      <p className="muted">From your records.</p>
+      {data.groups.length > 0 && <>
+        <h2>Your care team by topic</h2>
+        <p className="muted">{data.profileSource === 'manual' ? 'What you entered.' : 'From your records.'}</p>
+      </>}
       {orderGroups(data.groups, order).map(g => (
         <section key={g.id} className="card topic-card team-topic" style={{ '--topic': colorFor(g, colors) }}>
           <strong><span className="topic-dot" aria-hidden="true" />{g.label}</strong>
